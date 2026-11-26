@@ -10,16 +10,23 @@
     html.setAttribute('data-theme', savedTheme);
     updateThemeIcon(savedTheme);
 
-    themeToggle.addEventListener('click', () => {
-      const current = html.getAttribute('data-theme');
-      const next    = current === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-      updateThemeIcon(next);
-    });
+    if (themeToggle && themeIcon) {
+      themeToggle.addEventListener('click', () => {
+        const current = html.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (error) { /* Storage may be disabled. */ }
+        updateThemeIcon(next);
+      });
+    }
 
     function updateThemeIcon(theme) {
+      if (!themeIcon) return;
       themeIcon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+      if (themeToggle) {
+        themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+        themeToggle.setAttribute('aria-pressed', String(theme === 'light'));
+      }
     }
 
     /* ============================================================
@@ -28,10 +35,10 @@
     const navbar = document.getElementById('navbar');
 
     window.addEventListener('scroll', () => {
-      navbar.classList.toggle('scrolled', window.scrollY > 20);
+      if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 20);
       updateActiveLink();
       toggleBackToTop();
-    });
+    }, { passive: true });
 
     function updateActiveLink() {
       const sections = document.querySelectorAll('section[id]');
@@ -41,30 +48,48 @@
         if (!link) return;
         const top = sec.offsetTop;
         const bottom = top + sec.offsetHeight;
-        link.classList.toggle('active', scrollPos >= top && scrollPos < bottom);
+        const isActive = scrollPos >= top && scrollPos < bottom;
+        link.classList.toggle('active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
       });
     }
+    updateActiveLink();
 
     /* ============================================================
        3. HAMBURGER MOBILE MENU
     ============================================================ */
-    const hamburger   = document.getElementById('hamburger');
-    const mobileMenu  = document.getElementById('mobileMenu');
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobileMenu');
 
-    hamburger.addEventListener('click', () => {
-      hamburger.classList.toggle('active');
-      mobileMenu.classList.toggle('open');
-    });
-
-    function closeMenu() {
-      hamburger.classList.remove('active');
-      mobileMenu.classList.remove('open');
+    function setMenuOpen(open) {
+      if (!hamburger || !mobileMenu) return;
+      hamburger.classList.toggle('active', open);
+      mobileMenu.classList.toggle('open', open);
+      hamburger.setAttribute('aria-expanded', String(open));
+      hamburger.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      mobileMenu.setAttribute('aria-hidden', String(!open));
     }
 
-    /* Close mobile menu on outside click */
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        setMenuOpen(hamburger.getAttribute('aria-expanded') !== 'true');
+      });
+    }
+
+    function closeMenu() { setMenuOpen(false); }
+
+    /* Close the mobile menu after navigation, outside click, or Escape. */
+    if (mobileMenu) {
+      mobileMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    }
     document.addEventListener('click', (e) => {
-      if (!navbar.contains(e.target) && !mobileMenu.contains(e.target)) {
+      if (navbar && mobileMenu && !navbar.contains(e.target) && !mobileMenu.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
         closeMenu();
+        if (hamburger && window.matchMedia('(max-width: 768px)').matches) hamburger.focus();
       }
     });
 
@@ -73,35 +98,33 @@
     ============================================================ */
     const typingEl = document.getElementById('typingText');
     const roles = [
-      'MERN Stack Developer',
       'Full Stack Developer',
+      'MERN Stack Developer',
       'React Developer',
       'Node.js Developer',
-      'Problem Solver',
     ];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rIdx = 0, cIdx = 0, deleting = false;
 
-    function type() {
-      const current = roles[rIdx];
-      if (deleting) {
-        typingEl.textContent = current.substring(0, --cIdx);
-      } else {
-        typingEl.textContent = current.substring(0, ++cIdx);
-      }
+    if (typingEl && !reduceMotion) {
+      typingEl.textContent = '';
+      function type() {
+        const current = roles[rIdx];
+        cIdx += deleting ? -1 : 1;
+        typingEl.textContent = current.substring(0, cIdx);
 
-      if (!deleting && cIdx === current.length) {
-        // Pause at end, then start deleting
-        setTimeout(() => { deleting = true; type(); }, 1800);
-        return;
+        if (!deleting && cIdx === current.length) {
+          window.setTimeout(() => { deleting = true; type(); }, 1500);
+          return;
+        }
+        if (deleting && cIdx === 0) {
+          deleting = false;
+          rIdx = (rIdx + 1) % roles.length;
+        }
+        window.setTimeout(type, deleting ? 42 : 78);
       }
-      if (deleting && cIdx === 0) {
-        deleting = false;
-        rIdx = (rIdx + 1) % roles.length;
-      }
-
-      setTimeout(type, deleting ? 60 : 100);
+      window.setTimeout(type, 650);
     }
-    setTimeout(type, 1000);
 
     /* ============================================================
        5. INTERSECTION OBSERVER — SCROLL ANIMATIONS
@@ -120,25 +143,7 @@
     fadeEls.forEach(el => observer.observe(el));
 
     /* ============================================================
-       6. SKILL BAR ANIMATION — triggered by Intersection Observer
-    ============================================================ */
-    const skillSection = document.getElementById('skills');
-    let barsAnimated = false;
-
-    const skillObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && !barsAnimated) {
-        barsAnimated = true;
-        document.querySelectorAll('.skill-fill').forEach(bar => {
-          const w = bar.getAttribute('data-width');
-          setTimeout(() => { bar.style.width = w + '%'; }, 100);
-        });
-      }
-    }, { threshold: 0.2 });
-
-    skillObserver.observe(skillSection);
-
-    /* ============================================================
-       7. BACK TO TOP BUTTON
+       6. BACK TO TOP BUTTON
     ============================================================ */
     const backToTop = document.getElementById('backToTop');
 
