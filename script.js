@@ -220,25 +220,7 @@
         email: email.value.trim(),
         subject: subject.value.trim(),
         message: message.value.trim(),
-      };
-
-      const fallbackMailto = () => {
-        const receiver = 'rajputprincesingh536@gmail.com';
-        const subjectValue = encodeURIComponent(subject.value.trim());
-        const bodyValue = encodeURIComponent(
-          `${name.value.trim()}
-
-${message.value.trim()}
-
-Reply to: ${email.value.trim()}`
-        );
-        const mailtoLink = `mailto:${receiver}?subject=${subjectValue}&body=${bodyValue}`;
-        const tempLink = document.createElement('a');
-        tempLink.href = mailtoLink;
-        tempLink.style.display = 'none';
-        document.body.appendChild(tempLink);
-        tempLink.click();
-        document.body.removeChild(tempLink);
+        website: document.getElementById('website')?.value.trim() || '',
       };
 
       fetch('/api/contact', {
@@ -246,17 +228,14 @@ Reply to: ${email.value.trim()}`
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-        .then(response => {
-          if (!response.ok) throw new Error('backend');
-          return response.json();
-        })
-        .then(() => {
-          showToast('Message sent successfully. Thank you!', 'success');
+        .then(async response => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Unable to send message.');
+          showToast(data.message || 'Message sent successfully. Thank you!', 'success');
           form.reset();
         })
-        .catch(() => {
-          fallbackMailto();
-          showToast('Backend unavailable, opening mail app as backup.', 'success');
+        .catch(error => {
+          showToast(error.message || 'Unable to send your message right now.', 'error');
         })
         .finally(() => {
           btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
