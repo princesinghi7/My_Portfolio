@@ -76,3 +76,25 @@ To improve search visibility:
 - The contact form falls back to `mailto:` if the backend is not available or if SMTP is not configured.
 - For a trusted email flow, configure SMTP credentials in `backend/.env` and start the backend with `cd backend && npm start`.
 - The resume download is served by the backend at `/api/resume`, so make sure `frontend/resume.pdf` exists or replace it with your own resume.
+
+## Phase 8–12 readiness
+
+The current source is prepared for the remaining portfolio work:
+
+- **Phase 8 — Testing:** responsive layout, navigation, project buttons, resume links, and contact-form behavior should be tested locally and on the final deployment URL.
+- **Phase 9 — Content verification:** portfolio content is aligned with the supplied resume where the resume provides the source of truth. The portfolio now shows **400+ LeetCode problems**. PulseCare keeps its GitHub repository link and does not show an unpublished live-demo URL.
+- **Phase 10 — Deployment:** push the final source to GitHub and deploy the frontend. The existing Node/Express backend can be deployed separately when SMTP environment variables are configured.
+- **Phase 11 — Custom domain & SEO:** connect the final domain first, then set the canonical URL, Open Graph image URL, sitemap absolute URL, and Search Console property. A placeholder sitemap URL is intentionally not shipped.
+- **Phase 12 — Final professional review:** run a final recruiter-facing review for accessibility, performance, mobile responsiveness, content consistency, and broken links before calling the portfolio production-ready.
+
+### Deployment safety
+
+Do not commit SMTP credentials. Use `backend/.env.example` as the configuration template and set the real values only in the deployment environment.
+
+## Contact form email backend
+
+The contact form is fully connected to the Express backend at `/api/contact`. It uses Nodemailer over SMTP, validates and limits submissions, includes a honeypot field, and sends successful enquiries to `RECEIVER_EMAIL` with the visitor's email in `Reply-To`.
+
+For production, deploy the included `render.yaml` so the frontend and Express API run on the same origin. Add the SMTP environment variables from `backend/.env.example` in the hosting dashboard. **Do not commit SMTP credentials.** See `MAIL_SETUP.md` for the exact Gmail App Password setup.
+
+The backend intentionally does not contain a real SMTP password. The only remaining mail configuration is adding your private Gmail App Password to the deployment environment.

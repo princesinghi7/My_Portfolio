@@ -1,0 +1,9 @@
+{
+  "name": "prince-singh-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prince Singh portfolio with a serverless contact email API.",
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}
